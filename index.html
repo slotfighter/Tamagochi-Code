@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Codis · White Glacier</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3fa9d6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tama Codis">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Press+Start+2P&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* Shell = the device's plastic body. Screen = the LCD. Buttons = physical A/B/C controls. */
+    --shell:#f3eee0;
+    --shell-hi:#fffdf6;
+    --shell-shadow:#d8cfb4;
+    --shell-line:#c9bf9e;
+    --screen:#cdeae2;
+    --screen-deep:#a9d6c9;
+    --screen-line:#7fb8a8;
+    --ink:#1e3a33;
+    --ink-soft:#4a6b62;
+    --coral:#ff6f5e;
+    --coral-deep:#e0503f;
+    --sky:#3fa9d6;
+    --sky-deep:#2586ad;
+    --mustard:#f2b705;
+    --mustard-deep:#c99500;
+    --white:#ffffff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    font-family:'Quicksand', system-ui, sans-serif;
+    background:
+      radial-gradient(900px 500px at 20% -10%, #fbf7ea 0%, transparent 60%),
+      var(--shell-shadow);
+    color:var(--ink);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  /* ---------- App shell (the device body) ---------- */
+  .app{
+    max-width:520px; margin:0 auto; min-height:100vh;
+    display:flex; flex-direction:column;
+    background:linear-gradient(180deg, var(--shell-hi), var(--shell));
+    box-shadow: inset 0 0 0 1px var(--shell-line);
+  }
+
+  header.top{
+    padding:22px 16px 12px;
+    position:sticky; top:0; z-index:5;
+    background:linear-gradient(180deg, var(--shell) 75%, transparent);
+  }
+  .eyebrow{
+    font-family:'Press Start 2P', monospace;
+    font-size:9px; letter-spacing:.04em;
+    color:var(--sky-deep); margin-bottom:10px;
+    display:flex; align-items:center; gap:8px; line-height:1.6;
+  }
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--coral); box-shadow:0 0 0 3px rgba(255,111,94,0.18);}
+  h1{
+    margin:0 0 14px; font-size:26px; font-weight:700; letter-spacing:-0.01em; color:var(--ink);
+  }
+  h1 span{color:var(--sky-deep); font-weight:700;}
+
+  .progress-wrap{
+    margin-bottom:14px; padding:10px 12px;
+    background:var(--screen); border-radius:12px;
+    box-shadow: inset 0 2px 6px rgba(30,58,51,0.18), inset 0 0 0 1px var(--screen-line);
+  }
+  .progress-row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;}
+  .progress-label{font-size:11px; color:var(--ink-soft); font-weight:600; letter-spacing:.03em; text-transform:uppercase;}
+  .progress-count{font-family:'Space Mono', monospace; font-size:15px; color:var(--ink); font-weight:700;}
+  .progress-bar{height:8px; border-radius:99px; background:rgba(30,58,51,0.14); overflow:hidden;}
+  .progress-fill{height:100%; background:linear-gradient(90deg, var(--sky), var(--coral)); border-radius:99px; transition:width .35s ease;}
+
+  .search-row{display:flex; gap:8px;}
+  .search-box{
+    flex:1; padding:11px 14px; border-radius:12px; border:none;
+    background:var(--screen); color:var(--ink); font-size:15px; font-family:'Quicksand'; font-weight:600;
+    box-shadow: inset 0 2px 6px rgba(30,58,51,0.16), inset 0 0 0 1px var(--screen-line);
+  }
+  .search-box::placeholder{color:var(--ink-soft); font-weight:500;}
+  .search-box:focus{outline:none; box-shadow: inset 0 2px 6px rgba(30,58,51,0.16), inset 0 0 0 2px var(--sky);}
+  .update-btn{
+    width:46px; flex:0 0 auto; border:none; border-radius:12px; font-size:19px;
+    background:linear-gradient(180deg, var(--sky), var(--sky-deep)); color:var(--white);
+    box-shadow:0 4px 0 #1c6d8c;
+  }
+  .update-btn:active{transform:translateY(3px); box-shadow:0 1px 0 #1c6d8c;}
+  .update-btn.spinning{animation:spin 0.8s linear infinite;}
+  @keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+  .update-banner{
+    display:none; margin-top:10px; padding:10px 12px; border-radius:12px;
+    font-size:12.5px; font-weight:700; color:var(--ink);
+    background:var(--mustard); box-shadow:0 3px 0 var(--mustard-deep);
+  }
+  .update-banner.show{display:block;}
+  .update-banner.calm{background:var(--shell-hi); box-shadow:0 3px 0 var(--shell-line); color:var(--ink-soft); font-weight:600;}
+
+  .new-badge{
+    display:inline-block; font-family:'Press Start 2P', monospace; font-size:8px;
+    color:var(--white); background:var(--coral); padding:3px 6px; border-radius:6px;
+    margin-left:6px; vertical-align:middle; box-shadow:0 2px 0 var(--coral-deep);
+  }
+  .card.is-new{box-shadow:0 2px 0 var(--shell-shadow), 0 0 0 2px var(--coral);}
+  .shard-new{
+    display:inline-block; font-family:'Press Start 2P', monospace; font-size:9px;
+    color:var(--white); background:var(--coral); padding:5px 9px; border-radius:8px;
+    margin-bottom:10px; box-shadow:0 3px 0 var(--coral-deep);
+  }
+
+  .chips{display:flex; gap:8px; overflow-x:auto; padding:14px 16px 4px; scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto; padding:7px 13px; border-radius:99px; font-size:12.5px; font-weight:700;
+    border:1.5px solid var(--shell-line); background:var(--shell-hi); color:var(--ink-soft); white-space:nowrap;
+  }
+  .chip.active{background:var(--sky); color:var(--white); border-color:var(--sky-deep);}
+
+  main{flex:1; padding:6px 12px 30px;}
+
+  .cat-heading{
+    font-family:'Press Start 2P', monospace;
+    font-size:10px; color:var(--sky-deep); font-weight:400;
+    margin:24px 8px 10px; letter-spacing:.02em;
+  }
+
+  .card{
+    display:flex; align-items:center; gap:12px;
+    padding:12px 13px; margin:0 4px 8px; border-radius:16px;
+    background:var(--shell-hi); border:1.5px solid var(--shell-line);
+    position:relative; overflow:hidden;
+    box-shadow: 0 2px 0 var(--shell-shadow);
+  }
+  .card.done{opacity:.55;}
+  .card.done .card-code{text-decoration:line-through; text-decoration-color:var(--coral);}
+  .card::before{
+    content:''; position:absolute; left:0; top:0; bottom:0; width:4px;
+    background:var(--sky);
+  }
+  .card.done::before{background:var(--coral);}
+  .card-icon{
+    width:38px; height:38px; border-radius:11px; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center; font-size:19px;
+    background:var(--screen); box-shadow: inset 0 0 0 1px var(--screen-line);
+  }
+  .card-check{
+    width:22px; height:22px; border-radius:7px; border:2px solid var(--shell-line);
+    display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+    background:var(--shell); font-size:12px;
+  }
+  .card.done .card-check{background:var(--coral); border-color:var(--coral-deep); color:var(--white); font-weight:900;}
+  .card-body{flex:1; min-width:0;}
+  .card-name{font-size:14px; font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .card-code{font-family:'Space Mono', monospace; font-size:15px; letter-spacing:.03em; color:var(--sky-deep); font-weight:700; margin-top:1px;}
+
+  .empty{text-align:center; padding:60px 20px; color:var(--ink-soft); font-size:14px; font-weight:600;}
+
+  /* Floating start-button (styled like a chunky physical A button) */
+  .fab{
+    position:fixed; left:0; right:0; bottom:0; z-index:20;
+    display:flex; justify-content:center; padding:14px 16px 22px;
+    background:linear-gradient(0deg, var(--shell) 60%, transparent);
+  }
+  .fab button{
+    max-width:520px; width:100%; padding:16px; border:none; border-radius:18px;
+    background:linear-gradient(180deg, var(--coral), var(--coral-deep));
+    color:var(--white);
+    font-family:'Quicksand'; font-weight:700; font-size:15.5px; letter-spacing:.01em;
+    box-shadow:0 5px 0 #b53f31, 0 10px 20px -6px rgba(224,80,63,0.5);
+  }
+  .fab button:active{transform:translateY(3px); box-shadow:0 2px 0 #b53f31;}
+
+  /* ---------- Focus / flashcard mode ---------- */
+  .focus{
+    position:fixed; inset:0; z-index:50; display:none;
+    flex-direction:column;
+    background:linear-gradient(180deg, var(--shell-hi), var(--shell));
+  }
+  .focus.active{display:flex;}
+  .focus-top{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:20px 18px 6px; max-width:520px; width:100%; margin:0 auto;
+  }
+  .close-btn{
+    width:38px; height:38px; border-radius:12px; border:1.5px solid var(--shell-line);
+    background:var(--shell-hi); color:var(--ink); font-size:18px; font-weight:700;
+    box-shadow:0 2px 0 var(--shell-shadow);
+  }
+  .focus-progress{font-family:'Space Mono', monospace; font-size:14px; color:var(--ink-soft); font-weight:700;}
+
+  .focus-stage{
+    flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:16px 22px 10px; max-width:520px; width:100%; margin:0 auto; text-align:center;
+  }
+  /* The "shard" is now the LCD screen itself, framed like a real Tamagotchi display */
+  .shard{
+    position:relative; width:100%; max-width:380px;
+    padding:34px 22px 26px;
+    background:var(--screen);
+    border-radius:22px;
+    box-shadow: inset 0 3px 10px rgba(30,58,51,0.28), inset 0 0 0 6px var(--shell-hi), inset 0 0 0 8px var(--screen-line);
+  }
+  .shard-icon{font-size:40px; margin-bottom:8px; line-height:1;}
+  .shard-tag{
+    font-family:'Press Start 2P', monospace;
+    font-size:9px; font-weight:400;
+    color:var(--sky-deep); margin-bottom:12px; letter-spacing:.02em;
+  }
+  .shard-name{font-size:19px; font-weight:700; color:var(--ink); margin-bottom:20px; line-height:1.25;}
+  .shard-code{
+    font-family:'Space Mono', monospace; font-weight:700; letter-spacing:.06em;
+    font-size:13vw; color:var(--ink);
+    line-height:1; word-break:break-all;
+  }
+  @media(min-width:420px){ .shard-code{font-size:48px;} }
+  .shard-hint{margin-top:18px; font-size:12px; color:var(--ink-soft); font-weight:600;}
+
+  .focus-actions{
+    max-width:520px; width:100%; margin:0 auto; padding:18px 18px 26px;
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .action-row{display:flex; gap:10px;}
+  .action-row button{
+    flex:1; padding:15px; border-radius:16px; border:none;
+    background:linear-gradient(180deg, var(--white), #eef3f0);
+    color:var(--ink); font-family:'Quicksand'; font-weight:700; font-size:14.5px;
+    box-shadow:0 4px 0 var(--shell-line);
+  }
+  .action-row button:active{transform:translateY(3px); box-shadow:0 1px 0 var(--shell-line);}
+  .mark-btn{
+    padding:16px; border-radius:16px; border:none; font-family:'Quicksand'; font-weight:700; font-size:15.5px;
+    background:linear-gradient(180deg, var(--mustard), var(--mustard-deep)); color:var(--ink);
+    box-shadow:0 5px 0 #a67900;
+  }
+  .mark-btn:active{transform:translateY(3px); box-shadow:0 2px 0 #a67900;}
+  .mark-btn.done{background:linear-gradient(180deg, #eef3f0, #dfe6e2); color:var(--ink-soft); box-shadow:0 4px 0 var(--shell-line);}
+  .next-btn{background:linear-gradient(180deg, var(--sky), var(--sky-deep)); color:var(--white); box-shadow:0 5px 0 #1c6d8c;}
+  .next-btn:active{box-shadow:0 2px 0 #1c6d8c;}
+
+  ::selection{background:var(--sky); color:var(--white);}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="eyebrow"><span class="dot"></span>WHITE GLACIER</div>
+    <h1>Introdueix codis <span>ràpid</span> ❄️</h1>
+
+    <div class="progress-wrap">
+      <div class="progress-row">
+        <span class="progress-label">Progrés</span>
+        <span class="progress-count" id="progressCount">0 / 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <div class="search-row">
+      <input class="search-box" id="searchBox" placeholder="Cerca un ítem o codi...">
+      <button class="update-btn" id="updateBtn" title="Comprovar codis nous">🔄</button>
+    </div>
+
+    <div class="update-banner" id="updateBanner"></div>
+
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <main id="list"></main>
+</div>
+
+<div class="fab">
+  <button id="startBtn">▶ Comença l'entrada ràpida</button>
+</div>
+
+<!-- Focus / flashcard mode -->
+<div class="focus" id="focus">
+  <div class="focus-top">
+    <button class="close-btn" id="closeFocus">✕</button>
+    <span class="focus-progress" id="focusProgress">1 / 1</span>
+    <span style="width:38px"></span>
+  </div>
+  <div class="focus-stage">
+    <div class="shard">
+      <div id="shardNewBadge"></div>
+      <div class="shard-icon" id="shardIcon">🍜</div>
+      <div class="shard-tag" id="shardTag">MENJAR</div>
+      <div class="shard-name" id="shardName">—</div>
+      <div class="shard-code" id="shardCode">—</div>
+      <div class="shard-hint" id="shardHint">Lab Mode → Shop → Shop Code</div>
+    </div>
+  </div>
+  <div class="focus-actions">
+    <button class="mark-btn" id="markBtn">✓ Marcar com introduït</button>
+    <div class="action-row">
+      <button id="prevBtn">← Anterior</button>
+      <button class="next-btn" id="nextBtn">Següent →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- DATA ----------
+// Data batches: bump BATCH_ID and set it on new items whenever a fresh search adds codes.
+const CURRENT_BATCH = "2026-07-26";
+
+const DATA = [
+  {c:"lab", tag:"PERSONATGE · GLACIER", hint:"Lab Log → Microscope → Lab Code", glacier:true, batch:"2026-07-10", items:[
+    ["HCF8K432","Ginjirotchi"],["TF8C4XG3","Icy Irukatchi"],["V5A0EP28","Okojotchi"],
+    ["4NEYYB0B","Moosetchi"],["PA9E4NAQ","Nerinetchi"],["1HUNV49V","Rakkotchi"],
+  ]},
+  {c:"lab", tag:"PERSONATGE", hint:"Lab Log → Microscope → Lab Code", batch:"2025-08-10", items:[
+    ["L5B4RUHL","Mimitchi"],["XKGDC0FX","Irukatchi"],["1EWR12VQ","Furawatchi"],
+    ["LW5JHHDB","Axolopatchi"],["4RG89EWK","Meowtchi"],["487V6CAU","Pochitchi"],
+    ["8E6XEDXR","Kawazutchi"],["Y536U3WA","Horhotchi"],["K04B787H","Mametchi"],
+    ["4S4GL6QN","Mongatchi"],["C1X9FUKR","Kuchipatchi"],
+  ]},
+  {c:"food", tag:"MENJAR", hint:"Lab Mode → Shop → Shop Code", batch:"2025-08-10", items:[
+    ["81364378","BBQ"],["63984717","Black & White Bread"],["56852210","Black & White Burger"],
+    ["95380547","Black & White Pie"],["19162952","Bread"],["75324651","Cup of Noodles"],
+    ["39357133","Curry Rice"],["02407725","Dumplings"],["97587690","French Fries"],
+    ["96359340","Fried Chicken"],["36736895","Hamburg Steak"],["50951756","Hamburger"],
+    ["54175498","Paella"],["85926587","Pasta"],["76169252","Pizza"],["74858354","Ramen"],
+    ["29140743","Rice Ball"],["70215275","Rice Bowl"],["92093485","Sandwiches"],
+    ["72968763","Sushi"],["53684743","Tacos"],["02584861","Takoyaki"],["53486788","Udon"],
+  ]},
+  {c:"snack", tag:"SNACK", hint:"Lab Mode → Shop → Shop Code", batch:"2025-08-10", items:[
+    ["17928690","Bolo"],["02395469","Cake"],["28296085","Candy"],["25058016","Chocolate"],
+    ["41624803","Coffee"],["52483361","Cookie"],["67953812","Cotton Candy"],["75261293","Crepe"],
+    ["75736382","Donut"],["98139310","Drink"],["36636746","Galette"],["69501027","Gum"],
+    ["29671239","Gummies"],["47100986","Ice Cream"],["68527046","Juice"],["80435034","Marshmallows"],
+    ["17390274","Pari Pari Bar"],["69246521","Potato Chips"],["47805804","Pudding"],
+    ["10937314","Snack Cup"],["65219015","Soda Candies"],["30601026","Soft Serve"],
+    ["68284514","Sundae"],["45196041","Taitchiyaki"],["98783729","Wafers"],
+    ["57653319","Yogurt"],["75417953","Yukinoyado"],
+  ]},
+  {c:"toy", tag:"JOGUINA EXTERIOR", hint:"Lab Mode → Shop → Shop Code", batch:"2025-08-10", items:[
+    ["17254563","Bathtub"],["45619639","Book"],["05846935","Bus"],["05672512","Christmas Tree"],
+    ["45980305","Cradle"],["07879620","Crane Game"],["75474286","Gashapon Machine"],
+    ["48192569","Hamburger Cushion"],["38072809","Jack-in-the-Box"],["15265021","Magazine"],
+    ["49583258","Manga"],["63854658","Pen"],["35606107","Prince Tamahiko's UFO"],
+    ["47120784","Shopping Basket"],["41282659","Shopping Cart"],["65730795","Slide"],
+    ["74321867","Standing Mic"],["17351549","Swing"],["04579676","T-Shirt"],
+    ["34671317","Tamagotchi Plushes"],["21052853","Tamaverse Object"],["13950475","Toy Piano"],
+    ["82915952","Train"],["28520716","Umahiko Outside Toy"],["26570348","Rice Cakes"],
+  ]},
+  {c:"deco", tag:"DECO DE PLANETA", hint:"Lab Mode → Shop → Shop Code", batch:"2025-08-10", items:[
+    ["04015149","Academic Cap"],["37519184","Babymarutchi Plush"],["36795645","Balloons"],
+    ["62624154","Candy Cane"],["56439089","Cell Phone"],["93246348","Chef Hat"],
+    ["94257857","Handy Rocket"],["50563689","Horhotchi Plush"],["14853045","Horhotchi Wing"],
+    ["42107325","Horns Headband"],["46746507","Irukatchi Hat"],["53741858","Irukatchi Plush"],
+    ["64703405","JINS Glasses"],["05023839","Kuchipatchi Plush"],["83012792","Lantern"],
+    ["17556258","Leaf Crown"],["10854756","Light Stick"],["20986445","Lovely Ribbon"],
+    ["68527158","Mametchi Plush"],["91610708","Meowtchi Headband"],["43280105","Meowtchi Plush"],
+    ["09597972","Mt. Fuji Hat"],["73595649","Mushroom Hat"],["50536071","Planet Ring"],
+    ["48753308","Plum Blossom Ornament"],
+  ]},
+];
+
+const CAT_LABELS = {lab:"🔬 Personatges", food:"🍜 Menjar", snack:"🍬 Snacks", toy:"🎡 Joguines", deco:"🎩 Deco"};
+
+// Per-item icon lookup (by exact name). Falls back to category icon if not found.
+const ICONS = {
+  // Personatges Glacier
+  "Ginjirotchi":"🧊", "Icy Irukatchi":"🐬", "Okojotchi":"🦦", "Moosetchi":"🫎", "Nerinetchi":"❄️", "Rakkotchi":"🦭",
+  // Personatges base
+  "Mimitchi":"🐰", "Irukatchi":"🐬", "Furawatchi":"🌸", "Axolopatchi":"🦎", "Meowtchi":"🐱",
+  "Pochitchi":"🐣", "Kawazutchi":"🐸", "Horhotchi":"👻", "Mametchi":"🫘", "Mongatchi":"👹", "Kuchipatchi":"🦆",
+  // Menjar
+  "BBQ":"🍖", "Black & White Bread":"🍞", "Black & White Burger":"🍔", "Black & White Pie":"🥧",
+  "Bread":"🍞", "Cup of Noodles":"🍜", "Curry Rice":"🍛", "Dumplings":"🥟", "French Fries":"🍟",
+  "Fried Chicken":"🍗", "Hamburg Steak":"🥩", "Hamburger":"🍔", "Paella":"🥘", "Pasta":"🍝",
+  "Pizza":"🍕", "Ramen":"🍜", "Rice Ball":"🍙", "Rice Bowl":"🍚", "Sandwiches":"🥪",
+  "Sushi":"🍣", "Tacos":"🌮", "Takoyaki":"🐙", "Udon":"🍜",
+  // Snacks
+  "Bolo":"🍪", "Cake":"🍰", "Candy":"🍬", "Chocolate":"🍫", "Coffee":"☕", "Cookie":"🍪",
+  "Cotton Candy":"🍭", "Crepe":"🥞", "Donut":"🍩", "Drink":"🥤", "Galette":"🥞", "Gum":"🍬",
+  "Gummies":"🍬", "Ice Cream":"🍨", "Juice":"🧃", "Marshmallows":"🍡", "Pari Pari Bar":"🍫",
+  "Potato Chips":"🥔", "Pudding":"🍮", "Snack Cup":"🍥", "Soda Candies":"🥤", "Soft Serve":"🍦",
+  "Sundae":"🍨", "Taitchiyaki":"🐟", "Wafers":"🧇", "Yogurt":"🥣", "Yukinoyado":"❄️",
+  // Joguines exteriors
+  "Bathtub":"🛁", "Book":"📖", "Bus":"🚌", "Christmas Tree":"🎄", "Cradle":"🛏️", "Crane Game":"🕹️",
+  "Gashapon Machine":"🎰", "Hamburger Cushion":"🛋️", "Jack-in-the-Box":"🎁", "Magazine":"📰",
+  "Manga":"📚", "Pen":"🖊️", "Prince Tamahiko's UFO":"🛸", "Shopping Basket":"🧺", "Shopping Cart":"🛒",
+  "Slide":"🛝", "Standing Mic":"🎤", "Swing":"🎪", "T-Shirt":"👕", "Tamagotchi Plushes":"🧸",
+  "Tamaverse Object":"🌌", "Toy Piano":"🎹", "Train":"🚂", "Umahiko Outside Toy":"🐴", "Rice Cakes":"🍡",
+  // Deco
+  "Academic Cap":"🎓", "Babymarutchi Plush":"🧸", "Balloons":"🎈", "Candy Cane":"🍭",
+  "Cell Phone":"📱", "Chef Hat":"👨‍🍳", "Handy Rocket":"🚀", "Horhotchi Plush":"🧸",
+  "Horhotchi Wing":"🪽", "Horns Headband":"😈", "Irukatchi Hat":"🐬", "Irukatchi Plush":"🧸",
+  "JINS Glasses":"👓", "Kuchipatchi Plush":"🧸", "Lantern":"🏮", "Leaf Crown":"🍃",
+  "Light Stick":"💡", "Lovely Ribbon":"🎀", "Mametchi Plush":"🧸", "Meowtchi Headband":"🐱",
+  "Meowtchi Plush":"🧸", "Mt. Fuji Hat":"🗻", "Mushroom Hat":"🍄", "Planet Ring":"💫",
+  "Plum Blossom Ornament":"🌸",
+};
+function iconFor(it){ return ICONS[it.name] || CAT_LABELS[it.cat].split(' ')[0]; }
+
+// Flatten
+let ALL = [];
+DATA.forEach(group => {
+  group.items.forEach(([code,name]) => {
+    ALL.push({
+      id: code,
+      code, name,
+      cat: group.c,
+      tag: group.tag,
+      hint: group.hint,
+      glacier: !!group.glacier,
+      batch: group.batch
+    });
+  });
+});
+
+// ---------- STATE ----------
+const STORAGE_KEY = "tama_glacier_done_v1";
+const SEEN_BATCH_KEY = "tama_glacier_last_seen_batch";
+const LAST_CHECK_KEY = "tama_glacier_last_check";
+
+let done = new Set();
+try{ done = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]")); }catch(e){}
+
+let lastSeenBatch = localStorage.getItem(SEEN_BATCH_KEY) || "2025-08-10"; // first-ever install default
+let lastCheck = localStorage.getItem(LAST_CHECK_KEY) || null;
+
+function saveState(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify([...done])); }catch(e){}
+}
+function isNewItem(it){
+  return it.batch > lastSeenBatch;
+}
+
+let activeCat = "all";
+let searchTerm = "";
+let focusList = [];
+let focusIdx = 0;
+
+// ---------- RENDER LIST ----------
+const listEl = document.getElementById('list');
+const chipsEl = document.getElementById('chips');
+const searchBox = document.getElementById('searchBox');
+
+function buildChips(){
+  const cats = ["all", ...Object.keys(CAT_LABELS)];
+  chipsEl.innerHTML = cats.map(c => {
+    const label = c === "all" ? "Tot" : CAT_LABELS[c];
+    return `<button class="chip ${c===activeCat?'active':''}" data-cat="${c}">${label}</button>`;
+  }).join("");
+  chipsEl.querySelectorAll('.chip').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ activeCat = btn.dataset.cat; buildChips(); renderList(); });
+  });
+}
+
+function filtered(){
+  const term = searchTerm.trim().toLowerCase();
+  return ALL.filter(it=>{
+    if(activeCat !== "all" && it.cat !== activeCat) return false;
+    if(!term) return true;
+    return it.name.toLowerCase().includes(term) || it.code.toLowerCase().includes(term);
+  });
+}
+
+function renderList(){
+  const items = filtered();
+  updateProgress();
+
+  if(items.length === 0){
+    listEl.innerHTML = `<div class="empty">Cap resultat. Prova un altre terme 🔍</div>`;
+    return;
+  }
+
+  // group by category in original order for nice headings, only when no search term
+  let html = "";
+  let lastCat = null;
+  items.forEach(it=>{
+    if(it.cat !== lastCat){
+      html += `<div class="cat-heading">${CAT_LABELS[it.cat]}</div>`;
+      lastCat = it.cat;
+    }
+    const isDone = done.has(it.id);
+    const isNew = isNewItem(it);
+    html += `
+      <div class="card ${isDone?'done':''} ${isNew?'is-new':''}" data-id="${it.id}">
+        <div class="card-icon">${iconFor(it)}</div>
+        <div class="card-body">
+          <div class="card-name">${it.name} ${it.glacier?'🧊':''}${isNew?'<span class="new-badge">NOU</span>':''}</div>
+          <div class="card-code">${it.code}</div>
+        </div>
+        <div class="card-check">${isDone?'✓':''}</div>
+      </div>`;
+  });
+  listEl.innerHTML = html;
+
+  listEl.querySelectorAll('.card').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      const id = card.dataset.id;
+      // Open focus mode starting at this item, within current filtered list
+      openFocus(filtered(), filtered().findIndex(x=>x.id===id));
+    });
+  });
+}
+
+function updateProgress(){
+  const total = ALL.length;
+  const doneCount = ALL.filter(it=>done.has(it.id)).length;
+  document.getElementById('progressCount').textContent = `${doneCount} / ${total}`;
+  document.getElementById('progressFill').style.width = total? `${(doneCount/total)*100}%` : '0%';
+}
+
+searchBox.addEventListener('input', e=>{
+  searchTerm = e.target.value;
+  renderList();
+});
+
+// ---------- FOCUS MODE ----------
+const focusEl = document.getElementById('focus');
+const shardTag = document.getElementById('shardTag');
+const shardName = document.getElementById('shardName');
+const shardCode = document.getElementById('shardCode');
+const shardHint = document.getElementById('shardHint');
+const focusProgress = document.getElementById('focusProgress');
+const markBtn = document.getElementById('markBtn');
+
+function openFocus(list, startIdx){
+  focusList = list.length ? list : ALL.slice();
+  focusIdx = Math.max(0, startIdx || 0);
+  focusEl.classList.add('active');
+  renderFocus();
+}
+
+function renderFocus(){
+  if(focusList.length === 0){ closeFocusFn(); return; }
+  if(focusIdx < 0) focusIdx = 0;
+  if(focusIdx > focusList.length-1) focusIdx = focusList.length-1;
+
+  const it = focusList[focusIdx];
+  document.getElementById('shardIcon').textContent = iconFor(it);
+  document.getElementById('shardNewBadge').innerHTML = isNewItem(it) ? '<span class="shard-new">✨ NOU</span>' : '';
+  shardTag.textContent = it.tag + (it.glacier ? " · 🧊" : "");
+  shardName.textContent = it.name;
+  shardCode.textContent = it.code;
+  shardHint.textContent = it.hint;
+  focusProgress.textContent = `${focusIdx+1} / ${focusList.length}`;
+
+  const isDone = done.has(it.id);
+  markBtn.textContent = isDone ? "✓ Introduït" : "✓ Marcar com introduït";
+  markBtn.className = "mark-btn" + (isDone ? " done" : "");
+}
+
+markBtn.addEventListener('click', ()=>{
+  const it = focusList[focusIdx];
+  if(done.has(it.id)) done.delete(it.id); else done.add(it.id);
+  saveState();
+  renderFocus();
+  renderList();
+});
+
+document.getElementById('nextBtn').addEventListener('click', ()=>{
+  focusIdx = (focusIdx + 1) % focusList.length;
+  renderFocus();
+});
+document.getElementById('prevBtn').addEventListener('click', ()=>{
+  focusIdx = (focusIdx - 1 + focusList.length) % focusList.length;
+  renderFocus();
+});
+
+function closeFocusFn(){
+  focusEl.classList.remove('active');
+  renderList();
+}
+document.getElementById('closeFocus').addEventListener('click', closeFocusFn);
+
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  const remaining = filtered().filter(it=>!done.has(it.id));
+  openFocus(remaining.length ? remaining : filtered(), 0);
+});
+
+// ---------- UPDATE / NEW CODES CHECK ----------
+const updateBtn = document.getElementById('updateBtn');
+const updateBanner = document.getElementById('updateBanner');
+
+function showBanner(text, calm){
+  updateBanner.textContent = text;
+  updateBanner.className = "update-banner show" + (calm ? " calm" : "");
+}
+
+function formatDate(d){
+  const [y,m,day] = d.split("-");
+  return `${day}/${m}/${y}`;
+}
+
+updateBtn.addEventListener('click', ()=>{
+  updateBtn.classList.add('spinning');
+  setTimeout(()=>{
+    updateBtn.classList.remove('spinning');
+    const newCount = ALL.filter(isNewItem).length;
+    if(newCount > 0){
+      showBanner(`✨ Hi ha ${newCount} codi${newCount>1?'s':''} nou${newCount>1?'s':''} des de l'última revisió! Els trobaràs marcats amb "NOU".`, false);
+      updateBanner.innerHTML += ` <button id="markSeenBtn" style="margin-left:6px; text-decoration:underline; background:none; border:none; font-weight:800; cursor:pointer; color:var(--ink);">Marcar totes com vistes</button>`;
+      document.getElementById('markSeenBtn').addEventListener('click', ()=>{
+        lastSeenBatch = CURRENT_BATCH;
+        localStorage.setItem(SEEN_BATCH_KEY, lastSeenBatch);
+        updateBanner.classList.remove('show');
+        renderList();
+      });
+    } else {
+      showBanner(`Comprovat: cap codi nou des de l'última actualització que en Claude et va preparar (${CURRENT_BATCH ? formatDate(CURRENT_BATCH) : '—'}). Torna-m'ho a demanar en un altre xat i buscaré de nou.`, true);
+    }
+    localStorage.setItem(LAST_CHECK_KEY, new Date().toISOString());
+    renderList();
+  }, 700);
+});
+
+// swipe support (left/right) for mobile
+let touchStartX = null;
+focusEl.addEventListener('touchstart', e=>{ touchStartX = e.touches[0].clientX; });
+focusEl.addEventListener('touchend', e=>{
+  if(touchStartX === null) return;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if(Math.abs(dx) > 50){
+    if(dx < 0) document.getElementById('nextBtn').click();
+    else document.getElementById('prevBtn').click();
+  }
+  touchStartX = null;
+});
+
+// ---------- INIT ----------
+buildChips();
+renderList();
+</script>
+</body>
+</html>
